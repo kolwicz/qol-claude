@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mashup">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f7fb">
+<title>Emoji Mashup</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+<style>
+:root{
+  --paper:#f5f7fb; --card:#fff; --ink:#18212f; --muted:#5d6879; --line:#d6dde8;
+  --pen:#2346c4; --pen-soft:#e5ebff; --r:18px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10141b; --card:#171d26; --ink:#e5eaf2; --muted:#97a2b4; --line:#29323f;
+  --pen:#8ba3ff; --pen-soft:#1e2950; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#10141b; --card:#171d26; --ink:#e5eaf2; --muted:#97a2b4; --line:#29323f;
+  --pen:#8ba3ff; --pen-soft:#1e2950; color-scheme:dark }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink);
+  -webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+
+/* top: the mixing bench, sticky so it stays visible while you scroll the picker */
+.bench{position:sticky;top:0;z-index:5;background:var(--paper);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;justify-content:center;gap:10px}
+.slot{width:72px;height:72px;border-radius:var(--r);border:2px dashed var(--line);background:var(--card);
+  display:grid;place-items:center;font-size:44px;line-height:1;cursor:pointer;padding:0}
+.slot.full{border-style:solid}
+.slot.on{border-style:solid;border-color:var(--pen);box-shadow:0 0 0 4px var(--pen-soft)}
+.op{font-size:22px;color:var(--muted);font-weight:700}
+.result{width:120px;height:120px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);
+  display:grid;place-items:center;position:relative;overflow:hidden}
+.result img{width:100%;height:100%;object-fit:contain;-webkit-touch-callout:default}
+.result .ph{color:var(--muted);font-size:13px;text-align:center;padding:8px}
+.actions{display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.seg{display:flex;gap:4px;margin:12px 0 4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--pen-soft);color:var(--pen)}
+.seg button:disabled{opacity:.4}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--pen);border-color:var(--pen);color:var(--paper)}
+.btn:disabled{opacity:.45}
+
+.search{margin:12px 0 8px;width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:16px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.cat.on{background:var(--pen-soft);border-color:var(--pen);color:var(--pen);font-weight:600}
+h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px}
+.e{aspect-ratio:1;border:0;background:none;border-radius:12px;font-size:30px;line-height:1;cursor:pointer;padding:0}
+.e:active{background:var(--pen-soft)}
+.e.no{opacity:.18}
+.mix{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.mix button{aspect-ratio:1;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:4px;cursor:pointer}
+.mix img{width:100%;height:100%;object-fit:contain}
+.meta{color:var(--muted);font-size:13px;text-align:center;margin:20px 0 40px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0));transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100% - 32px);text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="bench">
+  <div class="wrap">
+    <div class="row">
+      <button class="slot on" id="s0" aria-label="First emoji"></button>
+      <span class="op">+</span>
+      <button class="slot" id="s1" aria-label="Second emoji"></button>
+      <span class="op">=</span>
+      <div class="result" id="res"><span class="ph">Pick two emojis</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="rand">🎲 Random</button>
+      <button class="btn" id="swap">⇄ Swap</button>
+      <button class="btn primary" id="share" disabled>Share</button>
+      <button class="btn" id="clear">Clear</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="seg"><button class="on" id="tPick">Pick emojis</button><button id="tMix" disabled>All mixes</button></div>
+  <div id="pickBox">
+    <input class="search" id="q" type="search" placeholder="Search emojis (e.g. cat, heart, fire)" autocomplete="off">
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="grid" style="margin-top:8px"><span class="meta">Loading…</span></div>
+  </div>
+  <div id="mixBox" hidden><h2 id="mixTitle"></h2><div class="mix" id="mix"></div></div>
+  <p class="meta">Tip: long-press the mashup to save or copy it. Faded emojis don't mix with your first pick.</p>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const BASE = "https://www.gstatic.com/android/keyboard/emojikitchen/";
+let E = [], DATES = [], PAIRS = [];   // PAIRS[i] = Map(j -> {date, leftIsI})
+let sel = [null, null], active = 0, cat = "all";
+
+const part = cp => "u" + cp.split("-").join("-u");
+function urlFor(a, b) {
+  const p = PAIRS[a] && PAIRS[a].get(b);
+  if (!p) return null;
+  const [l, r] = p.leftIsA ? [a, b] : [b, a];
+  return `${BASE}${p.date}/${part(E[l].cp)}/${part(E[l].cp)}_${part(E[r].cp)}.png`;
+}
+
+function toast(m) {
+  const t = $("#toast"); t.textContent = m; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600);
+}
+
+async function load() {
+  const d = await (await fetch("emoji-data.json")).json();
+  DATES = d.d;
+  E = d.e.map(([cp, ch, alt, c, kw], i) => ({ i, cp, ch, alt, c, kw: (alt + " " + kw).toLowerCase().replace(/_/g, " ") }));
+  PAIRS = E.map(() => new Map());
+  const D = DATES.length;
+  for (const a in d.p) {
+    const ai = +a;
+    for (const tok of d.p[a].split(" ")) {
+      const n = parseInt(tok, 36), flag = n % 2, di = Math.floor(n / 2) % D, b = Math.floor(n / (2 * D));
+      PAIRS[ai].set(b, { date: DATES[di], leftIsA: flag === 0 });
+      PAIRS[b].set(ai, { date: DATES[di], leftIsA: flag !== 0 });
+    }
+  }
+  const cats = ["all", ...new Set(E.map(e => e.c).filter(Boolean))];
+  $("#cats").innerHTML = cats.map(c => `<button class="cat${c === "all" ? " on" : ""}" data-c="${c}">${c === "all" ? "All" : c[0].toUpperCase() + c.slice(1)}</button>`).join("");
+  // restore from link (#1f600+1f63a) so mashups can be shared as a URL
+  const h = location.hash.slice(1).split("+");
+  h.forEach((cp, k) => { const e = E.find(x => x.cp === cp); if (e && k < 2) sel[k] = e.i; });
+  if (sel[0] != null) active = sel[1] == null ? 1 : 0;
+  renderGrid(); renderBench();
+}
+
+function renderGrid() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = E.filter(e => (cat === "all" || e.c === cat) && (!q || e.kw.includes(q) || e.ch === q));
+  const other = sel[active === 0 ? 1 : 0];
+  $("#grid").innerHTML = list.length
+    ? list.map(e => `<button class="e${other != null && !PAIRS[other].has(e.i) ? " no" : ""}" data-i="${e.i}" title="${e.alt}">${e.ch}</button>`).join("")
+    : `<span class="meta">No emojis found</span>`;
+}
+
+function renderBench() {
+  [0, 1].forEach(k => {
+    const s = $("#s" + k);
+    s.textContent = sel[k] != null ? E[sel[k]].ch : "";
+    s.classList.toggle("on", active === k);
+    s.classList.toggle("full", sel[k] != null);
+  });
+  const res = $("#res");
+  const url = sel[0] != null && sel[1] != null ? urlFor(sel[0], sel[1]) : null;
+  $("#share").disabled = !url;
+  if (url) {
+    res.innerHTML = `<img src="${url}" alt="${E[sel[0]].alt} + ${E[sel[1]].alt}">`;
+    res.querySelector("img").onerror = () => res.innerHTML = `<span class="ph">Couldn't load (offline?)</span>`;
+  } else if (sel[0] != null && sel[1] != null) {
+    res.innerHTML = `<span class="ph">These two don't mix 😢</span>`;
+  } else {
+    res.innerHTML = `<span class="ph">Pick two emojis</span>`;
+  }
+  const hash = sel.filter(x => x != null).map(i => E[i].cp).join("+");
+  history.replaceState(null, "", hash ? "#" + hash : location.pathname);
+  renderMixes();
+}
+
+// Gallery: every mashup for the first-picked emoji
+function renderMixes() {
+  const a = sel[0] != null ? sel[0] : sel[1];
+  const box = $("#mixBox");
+  $("#tMix").disabled = a == null;
+  $("#tMix").textContent = a == null ? "All mixes" : `All ${E[a].ch} mixes`;
+  if (a == null) { showTab("pick"); return; }
+  const others = [...PAIRS[a].keys()].sort((x, y) => x - y);
+  $("#mixTitle").textContent = `${E[a].ch} mixes · ${others.length}`;
+  $("#mix").innerHTML = others.slice(0, renderMixes.n || 60).map(b =>
+    `<button data-b="${b}" title="${E[b].alt}"><img loading="lazy" src="${urlFor(a, b)}" alt="${E[a].alt} + ${E[b].alt}"></button>`).join("")
+    + (others.length > (renderMixes.n || 60) ? `<button class="btn" id="more" style="aspect-ratio:auto;grid-column:1/-1;border-radius:999px">Show all ${others.length}</button>` : "");
+}
+
+function pick(i) {
+  sel[active] = i;
+  if (active === 0 && sel[1] == null) active = 1;
+  else if (active === 1 && sel[0] == null) active = 0;
+  renderMixes.n = 60;
+  renderBench(); renderGrid();
+}
+
+function showTab(t) {
+  $("#pickBox").hidden = t !== "pick"; $("#mixBox").hidden = t !== "mix";
+  $("#tPick").classList.toggle("on", t === "pick"); $("#tMix").classList.toggle("on", t === "mix");
+}
+$("#tPick").onclick = () => showTab("pick");
+$("#tMix").onclick = () => showTab("mix");
+$("#grid").onclick = e => { const b = e.target.closest(".e"); if (b) pick(+b.dataset.i); };
+$("#mix").onclick = e => {
+  if (e.target.closest("#more")) { renderMixes.n = 9999; renderMixes(); return; }
+  const b = e.target.closest("[data-b]"); if (!b) return;
+  const a = sel[0] != null ? sel[0] : sel[1];
+  sel = [a, +b.dataset.b]; active = 1; renderBench(); renderGrid();
+  scrollTo({ top: 0, behavior: "smooth" });
+};
+[0, 1].forEach(k => $("#s" + k).onclick = () => { active = k; renderBench(); renderGrid(); });
+$("#swap").onclick = () => { sel.reverse(); renderBench(); renderGrid(); };
+$("#clear").onclick = () => { sel = [null, null]; active = 0; renderBench(); renderGrid(); };
+$("#rand").onclick = () => {
+  const a = sel[0] != null && Math.random() < .5 ? sel[0] : Math.floor(Math.random() * E.length);
+  const opts = [...PAIRS[a].keys()];
+  sel = [a, opts[Math.floor(Math.random() * opts.length)]]; active = 1;
+  renderBench(); renderGrid();
+};
+$("#q").oninput = renderGrid;
+$("#cats").onclick = e => {
+  const b = e.target.closest(".cat"); if (!b) return;
+  cat = b.dataset.c;
+  document.querySelectorAll(".cat").forEach(x => x.classList.toggle("on", x === b));
+  renderGrid();
+};
+$("#share").onclick = async () => {
+  const url = urlFor(sel[0], sel[1]);
+  try {
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], `${E[sel[0]].alt}-${E[sel[1]].alt}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast("Copied! Paste it anywhere"); return;
+    }
+    throw 0;
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    toast("Long-press the mashup to save or copy it");
+  }
+};
+
+load().catch(() => { $("#grid").innerHTML = `<span class="meta">Couldn't load emoji list. Check your connection.</span>`; });
+</script>
+</body>
+</html>
