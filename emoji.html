@@ -107,7 +107,24 @@ let E = [], DATES = [], PAIRS = [];   // PAIRS[i] = Map(j -> {date, leftIsI})
 let sel = [null, null], active = 0, cat = "all";
 
 const part = cp => "u" + cp.split("-").join("-u");
+// Homemade mashups: emojis Google never drew (like 🫰) get drawn on a canvas,
+// the main emoji big with the extra one tucked into its bottom-right corner.
+const EXTRA = [{ cp: "1faf0", ch: "🫰", alt: "finger_heart", c: "people & body", kw: "finger heart love hand snap money" }];
+const drawn = new Map();
+function drawCombo(a, b) {
+  const key = a + "_" + b;
+  if (drawn.has(key)) return drawn.get(key);
+  const [base, extra] = E[a].custom && !E[b].custom ? [b, a] : [a, b];
+  const S = 256, c = document.createElement("canvas"); c.width = c.height = S;
+  const g = c.getContext("2d"), F = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = `168px ${F}`; g.fillText(E[base].ch, S * .43, S * .45);
+  g.save(); g.translate(S * .74, S * .75); g.rotate(-.18);
+  g.font = `108px ${F}`; g.fillText(E[extra].ch, 0, 0); g.restore();
+  const url = c.toDataURL("image/png"); drawn.set(key, url); return url;
+}
 function urlFor(a, b) {
+  if (E[a].custom || E[b].custom) return drawCombo(a, b);
   const p = PAIRS[a] && PAIRS[a].get(b);
   if (!p) return null;
   const [l, r] = p.leftIsA ? [a, b] : [b, a];
@@ -132,6 +149,12 @@ async function load() {
       PAIRS[ai].set(b, { date: DATES[di], leftIsA: flag === 0 });
       PAIRS[b].set(ai, { date: DATES[di], leftIsA: flag !== 0 });
     }
+  }
+  for (const x of EXTRA) {
+    const i = E.length;
+    E.push({ i, cp: x.cp, ch: x.ch, alt: x.alt, c: x.c, custom: true, kw: (x.alt + " " + x.kw).replace(/_/g, " ") });
+    PAIRS.push(new Map(E.map(e => [e.i, {}])));
+    E.forEach(e => PAIRS[e.i].set(i, {}));
   }
   const cats = ["all", ...new Set(E.map(e => e.c).filter(Boolean))];
   $("#cats").innerHTML = cats.map(c => `<button class="cat${c === "all" ? " on" : ""}" data-c="${c}">${c === "all" ? "All" : c[0].toUpperCase() + c.slice(1)}</button>`).join("");
